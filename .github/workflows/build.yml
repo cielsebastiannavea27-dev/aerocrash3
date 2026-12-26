@@ -12,6 +12,9 @@ jobs:
           sed -i 's/out \* 24/out * 24.0/g' src/main.cpp
           sed -i 's/glDrawBuffer(GL_NONE);/{ GLenum b = GL_NONE; glDrawBuffers(1, \&b); }/g' src/renderer.cpp
           sed -i 's/colour(x, y)/([\&](auto\&\& f){ if constexpr (requires { f(x, y); }) return f(x, y); else return glm::vec3(0.5f); }(colour))/g' src/renderer.cpp
+          sed -i 's/GLFW_CONTEXT_VERSION_MINOR,\s*3/GLFW_CONTEXT_VERSION_MINOR, 0/g' src/*.cpp
+          sed -i '/GLFW_OPENGL_PROFILE/d' src/*.cpp
+          sed -i '/GLFW_OPENGL_FORWARD_COMPAT/d' src/*.cpp
           python3 - << 'EOF'
           import re
           with open("src/main.cpp") as f: code = f.read()
@@ -37,9 +40,25 @@ jobs:
             -s USE_GLFW=3 \
             -s USE_FREETYPE=1 \
             -s FULL_ES3=1 \
+            -s MAX_WEBGL_VERSION=2 \
+            -s MIN_WEBGL_VERSION=2 \
             -s ALLOW_MEMORY_GROWTH=1 \
             -s INITIAL_MEMORY=268435456 \
             --preload-file assets
+          cat << 'HTML' >> index.html
+          <style>
+            body > *:not(#canvas):not(#mc):not(#dbg) { display: none !important; }
+            #canvas { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; display: block !important; border: 0 !important; }
+            #dbg { position: fixed; top: 8px; left: 8px; z-index: 10000; color: #0f0; font: 11px monospace; background: rgba(0,0,0,.6); padding: 4px 8px; max-width: 90vw; pointer-events: none; white-space: pre-wrap; }
+          </style>
+          <div id="dbg"></div>
+          <script>
+            const d = document.getElementById('dbg');
+            const log = m => { d.textContent += m + '\n'; };
+            Module.print = log; Module.printErr = log;
+            window.onerror = e => log('ERR: ' + e);
+          </script>
+          HTML
           if [ -f ../mobile_controls.html ]; then cat ../mobile_controls.html >> index.html; fi
           mkdir -p ../dist
           cp index.html index.js index.wasm index.data ../dist/
