@@ -10,7 +10,7 @@ jobs:
           unzip -o *.zip
           cd aero
           cmake -B _fetch -DGLFW_BUILD_WAYLAND=OFF -DGLFW_BUILD_X11=OFF || true
-          INC_DIRS=$(find _fetch/_deps -maxdepth 3 -type d \( -name "include" -o -name "glm*" -o -name "miniaudio*" \) | sed 's/^/-I/' | tr '\n' ' ')
+          INC_DIRS=$(find _fetch/_deps -maxdepth 3 -type d \( -name "include" -o -name "*glm*" -o -name "*miniaudio*" -o -name "*stb*" \) | sed 's/^/-I/' | tr '\n' ' ')
           em++ src/*.cpp -Isrc $INC_DIRS -o index.html -O3 \
             -s USE_GLFW=3 \
             -s USE_FREETYPE=1 \
