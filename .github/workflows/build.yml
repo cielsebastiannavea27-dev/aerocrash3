@@ -24,7 +24,7 @@ jobs:
                   if code[i] == '{': depth += 1
                   elif code[i] == '}': depth -= 1
                   i += 1
-              body = code[start:i-1]
+              body = re.sub(r'\bcontinue\s*;', 'return;', code[start:i-1])
               repl = f"static auto _em_step = [&]() {{\n{body}\n}};\nemscripten_set_main_loop([](){{ _em_step(); }}, 0, 1);\n"
               code = code[:m.start()] + repl + code[i:]
           with open("src/main.cpp", "w") as f: f.write(code)
