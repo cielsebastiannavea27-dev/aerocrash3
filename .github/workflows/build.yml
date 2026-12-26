@@ -36,8 +36,8 @@ jobs:
               s = re.sub(r'glfwWindowHint\s*\(\s*GLFW_OPENGL_PROFILE[^;]+\);', '', s)
               s = re.sub(r'glfwWindowHint\s*\(\s*GLFW_OPENGL_FORWARD_COMPAT[^;]+\);', '', s)
 
-              # 5. Convert GLSL #version 330/410/450 -> #version 300 es with real newlines (safe for R"(...)" raw strings!)
-              s = re.sub(r'#version\s+\d+(\s+core|\s+compatibility)?', '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;', s)
+              # 5. Convert GLSL #version 330/410/450 -> #version 300 es with escaped \n inside regular C++ quotes
+              s = re.sub(r'#version\s+\d+(\s+core|\s+compatibility)?', '#version 300 es\\nprecision highp float;\\nprecision highp int;\\nprecision highp sampler2D;\\nprecision highp sampler2DShadow;', s)
 
               # 6. Main loop conversion for Emscripten
               if path.endswith("main.cpp"):
