@@ -16,30 +16,23 @@ jobs:
               with open(path, "r", errors="ignore") as f:
                   s = f.read()
 
-              # 1. Fix double*int in main.cpp
               s = s.replace("out * 24", "out * 24.0")
-
-              # 2. Fix desktop GL calls incompatible with WebGL2
               s = s.replace("glDrawBuffer(GL_NONE);", "{ GLenum b = GL_NONE; glDrawBuffers(1, &b); }")
               s = re.sub(r'glPolygonMode\s*\([^;]+\);', '', s)
               s = re.sub(r'glEnable\s*\(\s*GL_DEPTH_CLAMP\s*\)\s*;', '', s)
               s = re.sub(r'glEnable\s*\(\s*GL_PROGRAM_POINT_SIZE\s*\)\s*;', '', s)
               s = re.sub(r'glEnable\s*\(\s*GL_MULTISAMPLE\s*\)\s*;', '', s)
 
-              # 3. Fix template colour(x, y) in renderer.cpp
               if path.endswith("renderer.cpp"):
                   s = s.replace("colour(x, y)", "([&](auto&& f){ if constexpr (requires { f(x, y); }) return f(x, y); else return glm::vec3(0.5f); }(colour))")
 
-              # 4. Fix GLFW desktop hints for WebGL2
               s = re.sub(r'glfwWindowHint\s*\(\s*GLFW_CONTEXT_VERSION_MAJOR\s*,\s*\d+\s*\)\s*;', 'glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);', s)
               s = re.sub(r'glfwWindowHint\s*\(\s*GLFW_CONTEXT_VERSION_MINOR\s*,\s*\d+\s*\)\s*;', 'glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);', s)
               s = re.sub(r'glfwWindowHint\s*\(\s*GLFW_OPENGL_PROFILE[^;]+\);', '', s)
               s = re.sub(r'glfwWindowHint\s*\(\s*GLFW_OPENGL_FORWARD_COMPAT[^;]+\);', '', s)
 
-              # 5. Convert GLSL #version 330/410/450 -> #version 300 es with escaped \n inside regular C++ quotes
-              s = re.sub(r'#version\s+\d+(\s+core|\s+compatibility)?', '#version 300 es\\nprecision highp float;\\nprecision highp int;\\nprecision highp sampler2D;\\nprecision highp sampler2DShadow;', s)
+              s = re.sub(r'#version\s+\d+(\s+core|\s+compatibility)?', r'#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;', s)
 
-              # 6. Main loop conversion for Emscripten
               if path.endswith("main.cpp"):
                   s = "#include <emscripten.h>\n#include <cstdio>\n" + s
                   m = re.search(r'while\s*\(\s*!glfwWindowShouldClose\s*\([^)]+\)\s*\)\s*\{', s)
