@@ -31,7 +31,8 @@ jobs:
               s = re.sub(r'glfwWindowHint\s*\(\s*GLFW_OPENGL_PROFILE[^;]+\);', '', s)
               s = re.sub(r'glfwWindowHint\s*\(\s*GLFW_OPENGL_FORWARD_COMPAT[^;]+\);', '', s)
 
-              s = re.sub(r'#version\s+\d+(\s+core|\s+compatibility)?', r'#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;', s)
+              hdr = r'#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;'
+              s = re.sub(r'#version\s+\d+(\s+core|\s+compatibility)?', lambda m: hdr, s)
 
               if path.endswith("main.cpp"):
                   s = "#include <emscripten.h>\n#include <cstdio>\n" + s
