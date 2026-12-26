@@ -1,0 +1,35 @@
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+  html, body { touch-action: none; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  #mc { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
+  .tb { pointer-events: auto; position: absolute; background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.5); color: #fff; font: bold 14px monospace; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+  .tb:active { background: rgba(255,200,0,.5); }
+  #sz { pointer-events: auto; position: absolute; right: 30px; bottom: 30px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.4); }
+  #sn { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.6); }
+</style>
+<div id="mc">
+  <div class="tb" style="left:25px;bottom:130px;width:65px;height:55px" data-k="w" data-c="KeyW" data-n="87">THR+</div>
+  <div class="tb" style="left:25px;bottom:60px;width:65px;height:55px" data-k="s" data-c="KeyS" data-n="83">THR-</div>
+  <div class="tb" style="left:105px;bottom:130px;width:65px;height:55px" data-k="g" data-c="KeyG" data-n="71">GEAR</div>
+  <div class="tb" style="left:105px;bottom:60px;width:65px;height:55px" data-k="c" data-c="KeyC" data-n="67">CAM</div>
+  <div class="tb" style="left:185px;bottom:60px;width:65px;height:55px" data-k="b" data-c="KeyB" data-n="66">BRAKE</div>
+  <div id="sz"><div id="sn"></div></div>
+</div>
+<script>
+  const cv = document.getElementById('canvas') || document.querySelector('canvas');
+  const sk = (t,k,c,n) => { const e = new KeyboardEvent(t,{key:k,code:c,keyCode:n,which:n,bubbles:true}); window.dispatchEvent(e); if(cv)cv.dispatchEvent(e); };
+  document.querySelectorAll('.tb').forEach(b => {
+    b.ontouchstart = e => { e.preventDefault(); sk('keydown',b.dataset.k,b.dataset.c,+b.dataset.n); };
+    b.ontouchend = e => { e.preventDefault(); sk('keyup',b.dataset.k,b.dataset.c,+b.dataset.n); };
+  });
+  const sz = document.getElementById('sz'), sn = document.getElementById('sn'), act = {};
+  const mp = { u:['ArrowUp','ArrowUp',38], d:['ArrowDown','ArrowDown',40], l:['ArrowLeft','ArrowLeft',37], r:['ArrowRight','ArrowRight',39] };
+  const mv = t => {
+    const r = sz.getBoundingClientRect(), dx = Math.max(-45,Math.min(45,t.clientX-r.left-70)), dy = Math.max(-45,Math.min(45,t.clientY-r.top-70));
+    sn.style.transform = `translate(${dx}px,${dy}px)`;
+    const dr = { u:dy<-15, d:dy>15, l:dx<-15, r:dx>15 };
+    for(const k in dr) if(dr[k]!==!!act[k]){ act[k]=dr[k]; sk(dr[k]?'keydown':'keyup',...mp[k]); }
+  };
+  sz.ontouchstart = sz.ontouchmove = e => { e.preventDefault(); mv(e.changedTouches[0]); };
+  sz.ontouchend = e => { e.preventDefault(); sn.style.transform=''; for(const k in act) if(act[k]){ act[k]=false; sk('keyup',...mp[k]); } };
+</script>
