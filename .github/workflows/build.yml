@@ -10,12 +10,15 @@ jobs:
           unzip -o *.zip
           cd aero
           cmake -B _fetch -DGLFW_BUILD_WAYLAND=OFF -DGLFW_BUILD_X11=OFF || true
-          INC_DIRS=$(find _fetch/_deps -maxdepth 3 -type d \( -name "include" -o -name "*glm*" -o -name "*miniaudio*" -o -name "*stb*" \) | sed 's/^/-I/' | tr '\n' ' ')
-          em++ src/*.cpp -Isrc $INC_DIRS -o index.html -O3 \
+          INC_DIRS=$(find _fetch/_deps -maxdepth 4 -type d | sed 's/^/-I/' | tr '\n' ' ')
+          CMAKE_DEFS=$(grep -oE 'target_compile_definitions\([^)]+\)' CMakeLists.txt | tr ' \n' '\n' | grep -E '^[A-Z0-9_]+=' | sed 's/^/-D/' | tr '\n' ' ')
+          em++ src/*.cpp -std=c++20 -Isrc $INC_DIRS $CMAKE_DEFS -DASSET_DIR=\"assets/\" -DGLFW_INCLUDE_ES3 \
+            -o index.html -O3 \
             -s USE_GLFW=3 \
             -s USE_FREETYPE=1 \
             -s FULL_ES3=1 \
             -s ALLOW_MEMORY_GROWTH=1 \
+            -s INITIAL_MEMORY=268435456 \
             --preload-file assets
           if [ -f ../mobile_controls.html ]; then cat ../mobile_controls.html >> index.html; fi
       - uses: actions/upload-artifact@v4
