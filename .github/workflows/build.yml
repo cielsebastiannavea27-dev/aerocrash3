@@ -35,9 +35,10 @@ jobs:
               s = re.sub(r'#version\s+\d+(\s+core|\s+compatibility)?', lambda m: hdr, s)
 
               if path.endswith("main.cpp"):
-                  s = "#include <emscripten.h>\n#include <cstdio>\n" + s
-                  m = re.search(r'while\s*\(\s*!glfwWindowShouldClose\s*\([^)]+\)\s*\)\s*\{', s)
+                  s = "#include <emscripten.h>\n#include <emscripten/html5.h>\n" + s
+                  m = re.search(r'while\s*\(\s*!glfwWindowShouldClose\s*\(\s*([a-zA-Z0-9_]+)\s*\)\s*\)\s*\{', s)
                   if m:
+                      win = m.group(1)
                       start = m.end()
                       depth, i = 1, start
                       while i < len(s) and depth > 0:
@@ -45,7 +46,8 @@ jobs:
                           elif s[i] == '}': depth -= 1
                           i += 1
                       body = re.sub(r'\bcontinue\s*;', 'return;', s[start:i-1])
-                      repl = f'printf("AERO: Entering main loop\\n"); fflush(stdout);\nstatic auto _em_step = [&]() {{\n{body}\n}};\nemscripten_set_main_loop([](){{ _em_step(); }}, 0, 1);\n'
+                      resize_hook = f'double _cw=0,_ch=0; emscripten_get_element_css_size("#canvas",&_cw,&_ch); int _iw=(int)_cw,_ih=(int)_ch, _ww=0,_wh=0; glfwGetWindowSize({win},&_ww,&_wh); if(_iw>0&&_ih>0&&(_iw!=_ww||_ih!=_wh)) glfwSetWindowSize({win},_iw,_ih);'
+                      repl = f'static auto _em_step = [&]() {{\n{resize_hook}\n{body}\n}};\nemscripten_set_main_loop([](){{ _em_step(); }}, 0, 1);\n'
                       s = s[:m.start()] + repl + s[i:]
 
               with open(path, "w") as f:
@@ -66,24 +68,10 @@ jobs:
             --preload-file assets
           cat << 'HTML' >> index.html
           <style>
-            body > *:not(#canvas):not(#mc):not(#dbg) { display: none !important; }
-            #canvas { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; display: block !important; border: 0 !important; z-index: 1; }
-            #dbg { position: fixed; top: 8px; left: 8px; z-index: 10000; color: #0f0; font: 12px monospace; background: rgba(0,0,0,.75); padding: 6px 10px; max-width: 90vw; pointer-events: none; white-space: pre-wrap; border: 1px solid #0f0; }
+            html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; overflow: hidden !important; background: #000 !important; }
+            body > *:not(#canvas):not(#mc) { display: none !important; }
+            #canvas { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; display: block !important; border: 0 !important; }
           </style>
-          <div id="dbg">BOOTING...</div>
-          <script>
-            const d = document.getElementById('dbg');
-            const log = m => { d.textContent += '\n' + m; };
-            const origLog = console.log, origErr = console.error, origWarn = console.warn;
-            console.log = (...a) => { log(a.join(' ')); origLog(...a); };
-            console.error = (...a) => { log('ERR: ' + a.join(' ')); origErr(...a); };
-            console.warn = (...a) => { log('WARN: ' + a.join(' ')); origWarn(...a); };
-            window.onerror = (m, u, l) => log('JS ERR: ' + m + ' @' + l);
-            setTimeout(() => {
-              const c = document.getElementById('canvas');
-              log('Canvas: ' + (c ? c.width + 'x' + c.height : 'MISSING'));
-            }, 2500);
-          </script>
           HTML
           if [ -f ../mobile_controls.html ]; then cat ../mobile_controls.html >> index.html; fi
           mkdir -p ../dist
