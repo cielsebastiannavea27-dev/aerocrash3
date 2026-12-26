@@ -7,9 +7,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: mymindstorm/setup-emsdk@v14
       - run: |
+          sudo apt-get update && sudo apt-get install -y libglm-dev
           unzip -o *.zip
-          git clone --depth 1 https://github.com /tmp/glm
-          cp -r /tmp/glm/glm aero/src/
+          cp -r /usr/include/glm aero/src/
           cd aero
           em++ src/*.cpp -Isrc -o index.html -O3 -s USE_SDL=2 -s USE_FREETYPE=1 -s FULL_ES3=1 -s ALLOW_MEMORY_GROWTH=1 --preload-file assets
           if [ -f ../mobile_controls.html ]; then cat ../mobile_controls.html >> index.html; fi
