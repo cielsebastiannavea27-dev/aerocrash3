@@ -64,12 +64,10 @@ jobs:
             -s ALLOW_MEMORY_GROWTH=1 \
             -s INITIAL_MEMORY=268435456 \
             --preload-file assets
-          sed -i 's|<canvas class="emscripten" id="canvas"|<canvas class="emscripten" id="canvas" width="1280" height="720"|g' index.html
           cat << 'HTML' >> index.html
           <style>
             html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; overflow: hidden !important; background: #000 !important; }
-            body > *:not(#canvas):not(#mc) { display: none !important; }
-            #canvas { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; display: block !important; border: 0 !important; }
+            .emscripten_border, #canvas { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; border: 0 !important; margin: 0 !important; padding: 0 !important; }
           </style>
           <script>
             const c = document.getElementById('canvas');
