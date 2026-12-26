@@ -67,12 +67,8 @@ jobs:
           cat << 'HTML' >> index.html
           <style>
             html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; overflow: hidden !important; background: #000 !important; }
-            .emscripten_border, #canvas { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; border: 0 !important; margin: 0 !important; padding: 0 !important; }
+            #canvas { position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; border: 0 !important; margin: 0 !important; padding: 0 !important; z-index: 1 !important; }
           </style>
-          <script>
-            const c = document.getElementById('canvas');
-            if (c) { c.width = 1280; c.height = 720; }
-          </script>
           HTML
           if [ -f ../mobile_controls.html ]; then cat ../mobile_controls.html >> index.html; fi
           mkdir -p ../dist
