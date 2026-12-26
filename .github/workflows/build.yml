@@ -9,30 +9,53 @@ jobs:
       - run: |
           unzip -o *.zip
           cd aero
-          sed -i 's/out \* 24/out * 24.0/g' src/main.cpp
-          sed -i 's/glDrawBuffer(GL_NONE);/{ GLenum b = GL_NONE; glDrawBuffers(1, \&b); }/g' src/renderer.cpp
-          sed -i 's/colour(x, y)/([\&](auto\&\& f){ if constexpr (requires { f(x, y); }) return f(x, y); else return glm::vec3(0.5f); }(colour))/g' src/renderer.cpp
-          sed -i 's/GLFW_CONTEXT_VERSION_MINOR,\s*3/GLFW_CONTEXT_VERSION_MINOR, 0/g' src/*.cpp
-          sed -i '/GLFW_OPENGL_PROFILE/d' src/*.cpp
-          sed -i '/GLFW_OPENGL_FORWARD_COMPAT/d' src/*.cpp
-          sed -i 's/#version 330 core/#version 300 es\\nprecision highp float;\\nprecision highp int;/g' src/*.cpp src/*.hpp
-          sed -i 's/#version 330/#version 300 es\\nprecision highp float;\\nprecision highp int;/g' src/*.cpp src/*.hpp
           python3 - << 'EOF'
-          import re
-          with open("src/main.cpp") as f: code = f.read()
-          code = "#include <emscripten.h>\n" + code
-          m = re.search(r'while\s*\(\s*!glfwWindowShouldClose\s*\([^)]+\)\s*\)\s*\{', code)
-          if m:
-              start = m.end()
-              depth, i = 1, start
-              while i < len(code) and depth > 0:
-                  if code[i] == '{': depth += 1
-                  elif code[i] == '}': depth -= 1
-                  i += 1
-              body = re.sub(r'\bcontinue\s*;', 'return;', code[start:i-1])
-              repl = f"static auto _em_step = [&]() {{\n{body}\n}};\nemscripten_set_main_loop([](){{ _em_step(); }}, 0, 1);\n"
-              code = code[:m.start()] + repl + code[i:]
-          with open("src/main.cpp", "w") as f: f.write(code)
+          import glob, re
+
+          for path in glob.glob("src/*"):
+              with open(path, "r", errors="ignore") as f:
+                  s = f.read()
+
+              # 1. Fix double*int in main.cpp
+              s = s.replace("out * 24", "out * 24.0")
+
+              # 2. Fix desktop GL calls incompatible with WebGL2
+              s = s.replace("glDrawBuffer(GL_NONE);", "{ GLenum b = GL_NONE; glDrawBuffers(1, &b); }")
+              s = re.sub(r'glPolygonMode\s*\([^;]+\);', '', s)
+              s = re.sub(r'glEnable\s*\(\s*GL_DEPTH_CLAMP\s*\)\s*;', '', s)
+              s = re.sub(r'glEnable\s*\(\s*GL_PROGRAM_POINT_SIZE\s*\)\s*;', '', s)
+              s = re.sub(r'glEnable\s*\(\s*GL_MULTISAMPLE\s*\)\s*;', '', s)
+
+              # 3. Fix template colour(x, y) in renderer.cpp
+              if path.endswith("renderer.cpp"):
+                  s = s.replace("colour(x, y)", "([&](auto&& f){ if constexpr (requires { f(x, y); }) return f(x, y); else return glm::vec3(0.5f); }(colour))")
+
+              # 4. Fix GLFW desktop hints for WebGL2
+              s = re.sub(r'glfwWindowHint\s*\(\s*GLFW_CONTEXT_VERSION_MAJOR\s*,\s*\d+\s*\)\s*;', 'glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);', s)
+              s = re.sub(r'glfwWindowHint\s*\(\s*GLFW_CONTEXT_VERSION_MINOR\s*,\s*\d+\s*\)\s*;', 'glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);', s)
+              s = re.sub(r'glfwWindowHint\s*\(\s*GLFW_OPENGL_PROFILE[^;]+\);', '', s)
+              s = re.sub(r'glfwWindowHint\s*\(\s*GLFW_OPENGL_FORWARD_COMPAT[^;]+\);', '', s)
+
+              # 5. Convert GLSL #version 330/410/450 -> #version 300 es with real newlines (safe for R"(...)" raw strings!)
+              s = re.sub(r'#version\s+\d+(\s+core|\s+compatibility)?', '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;', s)
+
+              # 6. Main loop conversion for Emscripten
+              if path.endswith("main.cpp"):
+                  s = "#include <emscripten.h>\n#include <cstdio>\n" + s
+                  m = re.search(r'while\s*\(\s*!glfwWindowShouldClose\s*\([^)]+\)\s*\)\s*\{', s)
+                  if m:
+                      start = m.end()
+                      depth, i = 1, start
+                      while i < len(s) and depth > 0:
+                          if s[i] == '{': depth += 1
+                          elif s[i] == '}': depth -= 1
+                          i += 1
+                      body = re.sub(r'\bcontinue\s*;', 'return;', s[start:i-1])
+                      repl = f'printf("AERO: Entering main loop\\n"); fflush(stdout);\nstatic auto _em_step = [&]() {{\n{body}\n}};\nemscripten_set_main_loop([](){{ _em_step(); }}, 0, 1);\n'
+                      s = s[:m.start()] + repl + s[i:]
+
+              with open(path, "w") as f:
+                  f.write(s)
           EOF
           cmake -B _fetch -DGLFW_BUILD_WAYLAND=OFF -DGLFW_BUILD_X11=OFF || true
           INC_DIRS=$(find _fetch/_deps -maxdepth 4 -type d | sed 's/^/-I/' | tr '\n' ' ')
@@ -50,15 +73,22 @@ jobs:
           cat << 'HTML' >> index.html
           <style>
             body > *:not(#canvas):not(#mc):not(#dbg) { display: none !important; }
-            #canvas { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; display: block !important; border: 0 !important; }
-            #dbg { position: fixed; top: 8px; left: 8px; z-index: 10000; color: #0f0; font: 11px monospace; background: rgba(0,0,0,.6); padding: 4px 8px; max-width: 90vw; pointer-events: none; white-space: pre-wrap; }
+            #canvas { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; display: block !important; border: 0 !important; z-index: 1; }
+            #dbg { position: fixed; top: 8px; left: 8px; z-index: 10000; color: #0f0; font: 12px monospace; background: rgba(0,0,0,.75); padding: 6px 10px; max-width: 90vw; pointer-events: none; white-space: pre-wrap; border: 1px solid #0f0; }
           </style>
-          <div id="dbg"></div>
+          <div id="dbg">BOOTING...</div>
           <script>
             const d = document.getElementById('dbg');
-            const log = m => { d.textContent += m + '\n'; };
-            Module.print = log; Module.printErr = log;
-            window.onerror = e => log('ERR: ' + e);
+            const log = m => { d.textContent += '\n' + m; };
+            const origLog = console.log, origErr = console.error, origWarn = console.warn;
+            console.log = (...a) => { log(a.join(' ')); origLog(...a); };
+            console.error = (...a) => { log('ERR: ' + a.join(' ')); origErr(...a); };
+            console.warn = (...a) => { log('WARN: ' + a.join(' ')); origWarn(...a); };
+            window.onerror = (m, u, l) => log('JS ERR: ' + m + ' @' + l);
+            setTimeout(() => {
+              const c = document.getElementById('canvas');
+              log('Canvas: ' + (c ? c.width + 'x' + c.height : 'MISSING'));
+            }, 2500);
           </script>
           HTML
           if [ -f ../mobile_controls.html ]; then cat ../mobile_controls.html >> index.html; fi
