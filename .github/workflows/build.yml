@@ -24,11 +24,9 @@ jobs:
             -s INITIAL_MEMORY=268435456 \
             --preload-file assets
           if [ -f ../mobile_controls.html ]; then cat ../mobile_controls.html >> index.html; fi
+          mkdir -p ../dist
+          cp index.html index.js index.wasm index.data ../dist/
       - uses: actions/upload-artifact@v4
         with:
           name: aerocrash-web
-          path: |
-            aero/index.html
-            aero/index.js
-            aero/index.wasm
-            aero/index.data
+          path: dist/
