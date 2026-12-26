@@ -1,0 +1,17 @@
+name: Unpack
+on: [push]
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -o *.zip
+          rm *.zip
+          git config user.name "bot"
+          git config user.email "bot@github.com"
+          git add .
+          git commit -m "Unpack"
+          git push
