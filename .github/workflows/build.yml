@@ -1,0 +1,20 @@
+name: Build Game
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+      - run: |
+          cd aero
+          em++ src/*.cpp -Isrc -o index.html -O3 -s USE_SDL=2 -s USE_FREETYPE=1 -s FULL_ES3=1 -s ALLOW_MEMORY_GROWTH=1 --preload-file assets
+          cat ../mobile_controls.html >> index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aerocrash-web
+          path: |
+            aero/index.html
+            aero/index.js
+            aero/index.wasm
+            aero/index.data
