@@ -9,6 +9,7 @@ jobs:
       - run: |
           unzip -o *.zip
           cd aero
+          sed -i 's/out \* 24/out * 24.0/g' src/main.cpp
           cmake -B _fetch -DGLFW_BUILD_WAYLAND=OFF -DGLFW_BUILD_X11=OFF || true
           INC_DIRS=$(find _fetch/_deps -maxdepth 4 -type d | sed 's/^/-I/' | tr '\n' ' ')
           CMAKE_DEFS=$(grep -oE 'target_compile_definitions\([^)]+\)' CMakeLists.txt | tr ' \n' '\n' | grep -E '^[A-Z0-9_]+=' | sed 's/^/-D/' | tr '\n' ' ')
