@@ -12,6 +12,23 @@ jobs:
           sed -i 's/out \* 24/out * 24.0/g' src/main.cpp
           sed -i 's/glDrawBuffer(GL_NONE);/{ GLenum b = GL_NONE; glDrawBuffers(1, \&b); }/g' src/renderer.cpp
           sed -i 's/colour(x, y)/([\&](auto\&\& f){ if constexpr (requires { f(x, y); }) return f(x, y); else return glm::vec3(0.5f); }(colour))/g' src/renderer.cpp
+          python3 - << 'EOF'
+          import re
+          with open("src/main.cpp") as f: code = f.read()
+          code = "#include <emscripten.h>\n" + code
+          m = re.search(r'while\s*\(\s*!glfwWindowShouldClose\s*\([^)]+\)\s*\)\s*\{', code)
+          if m:
+              start = m.end()
+              depth, i = 1, start
+              while i < len(code) and depth > 0:
+                  if code[i] == '{': depth += 1
+                  elif code[i] == '}': depth -= 1
+                  i += 1
+              body = code[start:i-1]
+              repl = f"static auto _em_step = [&]() {{\n{body}\n}};\nemscripten_set_main_loop([](){{ _em_step(); }}, 0, 1);\n"
+              code = code[:m.start()] + repl + code[i:]
+          with open("src/main.cpp", "w") as f: f.write(code)
+          EOF
           cmake -B _fetch -DGLFW_BUILD_WAYLAND=OFF -DGLFW_BUILD_X11=OFF || true
           INC_DIRS=$(find _fetch/_deps -maxdepth 4 -type d | sed 's/^/-I/' | tr '\n' ' ')
           CMAKE_DEFS=$(grep -oE 'target_compile_definitions\([^)]+\)' CMakeLists.txt | tr ' \n' '\n' | grep -E '^[A-Z0-9_]+=' | sed 's/^/-D/' | tr '\n' ' ')
