@@ -7,11 +7,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: mymindstorm/setup-emsdk@v14
       - run: |
-          sudo apt-get update && sudo apt-get install -y cmake ninja-build libglm-dev
           unzip -o *.zip
           cd aero
           mkdir -p build && cd build
-          emcmake cmake .. -G Ninja -DCMAKE_BUILD_TYPE=Release
+          emcmake cmake .. -DCMAKE_BUILD_TYPE=Release -DGLFW_BUILD_WAYLAND=OFF -DGLFW_BUILD_X11=OFF -DGLFW_BUILD_EXAMPLES=OFF -DGLFW_BUILD_TESTS=OFF -DGLFW_BUILD_DOCS=OFF
           cmake --build .
           if [ -f ../../mobile_controls.html ]; then cat ../../mobile_controls.html >> *.html; fi
       - uses: actions/upload-artifact@v4
