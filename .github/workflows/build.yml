@@ -9,16 +9,20 @@ jobs:
       - run: |
           unzip -o *.zip
           cd aero
-          mkdir -p build && cd build
-          emcmake cmake .. -DCMAKE_BUILD_TYPE=Release -DGLFW_BUILD_WAYLAND=OFF -DGLFW_BUILD_X11=OFF -DGLFW_BUILD_EXAMPLES=OFF -DGLFW_BUILD_TESTS=OFF -DGLFW_BUILD_DOCS=OFF
-          cmake --build .
-          if [ -f ../../mobile_controls.html ]; then cat ../../mobile_controls.html >> *.html; fi
+          cmake -B _fetch -DGLFW_BUILD_WAYLAND=OFF -DGLFW_BUILD_X11=OFF || true
+          INC_DIRS=$(find _fetch/_deps -maxdepth 3 -type d \( -name "include" -o -name "glm*" -o -name "miniaudio*" \) | sed 's/^/-I/' | tr '\n' ' ')
+          em++ src/*.cpp -Isrc $INC_DIRS -o index.html -O3 \
+            -s USE_GLFW=3 \
+            -s USE_FREETYPE=1 \
+            -s FULL_ES3=1 \
+            -s ALLOW_MEMORY_GROWTH=1 \
+            --preload-file assets
+          if [ -f ../mobile_controls.html ]; then cat ../mobile_controls.html >> index.html; fi
       - uses: actions/upload-artifact@v4
         with:
           name: aerocrash-web
           path: |
-            aero/build/*.html
-            aero/build/*.js
-            aero/build/*.wasm
-            aero/build/*.data
-          if-no-files-found: ignore
+            aero/index.html
+            aero/index.js
+            aero/index.wasm
+            aero/index.data
