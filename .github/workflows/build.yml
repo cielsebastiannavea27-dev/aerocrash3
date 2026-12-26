@@ -15,6 +15,8 @@ jobs:
           sed -i 's/GLFW_CONTEXT_VERSION_MINOR,\s*3/GLFW_CONTEXT_VERSION_MINOR, 0/g' src/*.cpp
           sed -i '/GLFW_OPENGL_PROFILE/d' src/*.cpp
           sed -i '/GLFW_OPENGL_FORWARD_COMPAT/d' src/*.cpp
+          sed -i 's/#version 330 core/#version 300 es\\nprecision highp float;\\nprecision highp int;/g' src/*.cpp src/*.hpp
+          sed -i 's/#version 330/#version 300 es\\nprecision highp float;\\nprecision highp int;/g' src/*.cpp src/*.hpp
           python3 - << 'EOF'
           import re
           with open("src/main.cpp") as f: code = f.read()
